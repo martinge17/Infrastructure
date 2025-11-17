@@ -1,0 +1,30 @@
+*.garage.{$DOMAIN} {
+        tls {
+                dns ovh {
+                        endpoint {$OVH_ENDPOINT}
+			application_key {$OVH_APPLICATION_KEY}
+                        application_secret {$OVH_APPLICATION_SECRET}
+                        consumer_key {$OVH_CONSUMER_KEY}
+                }
+        }
+
+        log {
+                output file /var/log/caddy/access.log {
+                        roll_size 10mb
+                        roll_keep 20
+                        roll_keep_for 720h
+                }
+        }
+        @z2m host z2m.garage.{$DOMAIN}
+        handle @z2m {
+                reverse_proxy zigbee2mqtt:8080
+        }
+        @exporter host exp.garage.{$DOMAIN}
+        handle @exporter {
+                reverse_proxy node-exporter:9100
+        }
+
+}
+
+# Refer to the Caddy docs for more information:
+# https://caddyserver.com/docs/caddyfile
