@@ -1,0 +1,73 @@
+services:
+  zigbee2mqtt:
+    container_name: zigbee2mqtt
+    image: ghcr.io/koenkk/zigbee2mqtt
+    restart: unless-stopped
+    volumes:
+      - /opt/apps/configs/zigbee2mqtt:/app/data
+      - /run/udev:/run/udev:ro
+    networks:
+      - caddy-net
+      - z2m-net
+    environment:
+      - TZ=Europe/Madrid
+    devices:
+      - /dev/serial/by-id/usb-ITead_Sonoff_Zigbee_3.0_USB_Dongle_Plus_6c1ee4ed0613ec11b3e423c7bd930c07-if00-port0:/dev/ttyACM0
+
+  caddy:
+    container_name: caddy
+    build:
+      context: .
+      dockerfile: caddy.Dockerfile
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    networks:
+      - caddy-net
+    env_file: .caddy.env  
+    volumes:
+      - /opt/apps/configs/caddy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+
+  node-exporter:
+    image: prom/node-exporter:latest
+    container_name: node-exporter
+    restart: unless-stopped
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /:/rootfs:ro
+    networks:
+      - caddy-net  
+    command:
+      - '--path.procfs=/host/proc'
+      - '--path.rootfs=/rootfs'
+      - '--path.sysfs=/host/sys'
+      - '--collector.filesystem.mount-points-exclude=^/(sys|proc|dev|host|etc)($$|/)'
+
+  mosquitto:
+    container_name: mosquitto
+    image: eclipse-mosquitto
+    restart: unless-stopped
+    networks:
+      - z2m-net
+    ports:
+      - 8883:8883
+    volumes:
+      - /opt/apps/configs/mosquitto/mosquitto.conf:/mosquitto/config/mosquitto.conf
+      - /opt/apps/configs/mosquitto/certs:/mosquitto/certs
+      - mosquitto_data:/mosquitto/data
+      - mosquitto_logs:/mosquitto/log
+    environment:
+      - TZ=Europe/Madrid
+
+networks:
+  caddy-net:
+  z2m-net:
+volumes:
+  mosquitto_data:
+  mosquitto_logs:
+  caddy_data:
+  caddy_config:
