@@ -1,0 +1,7 @@
+# Local connections
+topic readwrite #
+
+
+# Authenticated connections (Open to home assisntant)
+user garage
+topic readwrite #
